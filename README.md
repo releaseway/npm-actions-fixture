@@ -14,9 +14,53 @@ tag-derived scenarios preserve the source version. Publication channels are decl
 stable `latest` and prerelease `next` in Releaseway policy, without rewriting
 `publishConfig.tag`.
 
-Both workflows accept a full `action-ref` SHA, verify the checked-out SHA and run
-`./npm-action`. Read each workflow's dispatch defaults at the tested fixture commit for
-its selected automation SHA and historical version.
+The staged and native workflows accept a full `action-ref` SHA, verify the checked-out
+SHA and run `./npm-action`. Read each workflow's dispatch defaults at the tested
+fixture commit for its selected automation SHA and historical version.
+
+## Publication concurrency benchmark
+
+`benchmark.yml` runs the candidate action on the same Ubuntu 24.04 runner with
+two independent packages, `@releaseway/npm-actions-bench-a` and
+`@releaseway/npm-actions-bench-b`, and their required consumer
+`@releaseway/npm-actions-bench-app`. These are dedicated test packages. The
+existing ordinary, native, staged and prepacked fixture workflows are unchanged.
+
+Before dispatching, bootstrap all three packages and configure their npm Trusted
+Publisher for owner `releaseway`, repository `npm-actions-fixture`, workflow
+`benchmark.yml`, with direct `npm publish` enabled. The benchmark uses OIDC and
+does not supply a publish token or bootstrap missing packages. To generate the
+initial package contents in a separate directory:
+
+```sh
+python3 scripts/benchmark.py prepare /tmp/npm-bench-bootstrap 0.0.0
+```
+
+Publish generated `a` and `b` first, then `app`, through the maintainer's normal npm
+bootstrap flow, then finish their Trusted Publisher setup. The benchmark action itself still
+requires package-level metadata to exist.
+
+Dispatch `benchmark.yml` with the exact full SHA of the reviewed npm-actions
+candidate and `rounds` (default 3, range 1–5). Each round compares concurrency 1
+and 2, reversing order on alternate rounds, in one job. Every trial uses a fresh
+`0.0.0-bench.<run>.<attempt>.<round>.<serial|parallel>` version and updates the
+consumer's exact dependency versions. The `benchmark` dist-tag is explicit;
+previous public versions cannot satisfy these new internal dependencies. A round
+publishes six package versions. Existing versions or non-`published` results fail
+measurement instead of appearing as a fast no-op.
+
+The always-uploaded `npm-publication-benchmark-<run>-<attempt>` artifact contains
+the raw execution, legacy and diagnostic reports and `benchmark.json`. It records
+the candidate, fixture commit, runner image, pinned toolchain, total runner
+elapsed time and per-package npm-command/public-check durations. Summed package
+durations overlap during parallel runs and are not wall time or measurements of
+npm's internal scanning. Compare repeated pairs; no speedup is guaranteed.
+
+The campaign stops at an unresolved failure and preserves reports for completed
+trials and the failed trial when available. It does not retry publication writes,
+approve stages, unpublish packages or remove remote tags. Inspect uncertain
+results before dispatching another attempt. Strong runner termination can prevent
+the latest report or artifact from being written.
 
 ## Result contract
 
