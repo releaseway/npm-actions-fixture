@@ -19,7 +19,7 @@ def prepare(root, version):
         raise ValueError('invalid benchmark version')
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
-    (root / 'package.json').write_text(json.dumps({'private': True, 'workspaces': ['benchmark/packages/*']}) + '\n')
+    (root / 'package.json').write_text(json.dumps({'private': True, 'packageManager': 'npm@12.2.0', 'workspaces': ['benchmark/packages/*']}) + '\n')
     policy = root / '.github/npm/packages.yml'
     policy.parent.mkdir(parents=True, exist_ok=True)
     policy.write_text('schema: 1\npublish:\n  mode: direct\n  channels:\n    prerelease: benchmark\n')

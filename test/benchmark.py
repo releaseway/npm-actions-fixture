@@ -33,7 +33,9 @@ class BenchmarkTests(unittest.TestCase):
             self.assertNotIn('dependencies', manifests[0])
             self.assertNotIn('dependencies', manifests[1])
             self.assertEqual(manifests[2]['dependencies'], {manifest['name']: version for manifest in manifests[:2]})
-            self.assertEqual(json.loads((root / 'package.json').read_text())['workspaces'], ['benchmark/packages/*'])
+            manifest = json.loads((root / 'package.json').read_text())
+            self.assertEqual(manifest['workspaces'], ['benchmark/packages/*'])
+            self.assertEqual(manifest['packageManager'], 'npm@12.2.0')
 
     def test_paired_trials_alternate_and_never_reuse_public_versions(self):
         with tempfile.TemporaryDirectory() as directory:
