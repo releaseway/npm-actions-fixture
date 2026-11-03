@@ -8,6 +8,7 @@ import subprocess
 import sys
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
+from urllib.parse import quote
 
 REPOSITORY = 'releaseway/npm-actions-fixture'
 NAMES = [f'@releaseway/npm-actions-bench-{suffix}' for suffix in ('a', 'b', 'app')]
@@ -35,7 +36,7 @@ def prepare(root, version):
 
 
 def metadata(name):
-    with urlopen(Request('https://registry.npmjs.org/' + name.replace('/', '%2f'),
+    with urlopen(Request('https://registry.npmjs.org/' + quote(name, safe=''),
                          headers={'Accept': 'application/json'}), timeout=30) as response:
         return json.load(response)
 

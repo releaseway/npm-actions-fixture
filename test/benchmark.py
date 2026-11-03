@@ -5,12 +5,25 @@ import runpy
 import tempfile
 import types
 import unittest
+from unittest.mock import patch
+from io import BytesIO
 
 ROOT = Path(__file__).resolve().parents[1]
 benchmark = types.SimpleNamespace(**runpy.run_path(str(ROOT / 'scripts/benchmark.py')))
 
 
 class BenchmarkTests(unittest.TestCase):
+    def test_registry_request_matches_action_package_url_encoding(self):
+        namespace = benchmark.metadata.__globals__
+        payload = {'name': benchmark.NAMES[0], 'versions': {}}
+        def read(request, timeout):
+            self.assertEqual(request.full_url, 'https://registry.npmjs.org/%40releaseway%2Fnpm-actions-bench-a')
+            self.assertEqual(timeout, 30)
+            return BytesIO(json.dumps(payload).encode())
+
+        with patch.dict(namespace, {'urlopen': read}):
+            self.assertEqual(benchmark.metadata(benchmark.NAMES[0]), payload)
+
     def test_independent_roots_and_exact_consumer_dependencies(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
