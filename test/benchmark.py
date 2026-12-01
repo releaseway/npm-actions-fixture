@@ -35,7 +35,7 @@ class BenchmarkTests(unittest.TestCase):
             self.assertEqual(manifests[2]['dependencies'], {manifest['name']: version for manifest in manifests[:2]})
             manifest = json.loads((root / 'package.json').read_text())
             self.assertEqual(manifest['workspaces'], ['benchmark/packages/*'])
-            self.assertEqual(manifest['packageManager'], 'npm@12.2.0')
+            self.assertEqual(manifest['packageManager'], 'npm@12.2.3')
 
     def test_paired_trials_alternate_and_never_reuse_public_versions(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -49,6 +49,8 @@ class BenchmarkTests(unittest.TestCase):
                 return {'name': name, 'versions': live[name]}
 
             def run(args, cwd, env):
+                workspace = json.loads((root / 'package.json').read_text())
+                self.assertEqual(workspace['packageManager'], 'npm@12.2.0')
                 manifest = json.loads((root / 'benchmark/packages/a/package.json').read_text())
                 version, concurrency = manifest['version'], int(env['INPUT_PUBLISH-CONCURRENCY'])
                 self.assertNotIn(version, seen)
@@ -85,7 +87,7 @@ class BenchmarkTests(unittest.TestCase):
             root = Path(directory)
             action = root / 'npm-action'
             action.mkdir()
-            (action / 'toolchain.lock.json').write_text('{}')
+            (action / 'toolchain.lock.json').write_text('{"npm":{"version":"12.2.0"}}')
             calls = []
 
             def run(args, cwd, env):

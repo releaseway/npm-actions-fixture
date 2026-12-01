@@ -14,12 +14,12 @@ REPOSITORY = 'releaseway/npm-actions-fixture'
 NAMES = [f'@releaseway/npm-actions-bench-{suffix}' for suffix in ('a', 'b', 'app')]
 
 
-def prepare(root, version):
+def prepare(root, version, npm_version='12.2.3'):
     if not re.fullmatch(r'0\.0\.0(?:-bench\.[1-9][0-9]*\.[1-9][0-9]*\.[1-5]\.(?:serial|parallel))?', version):
         raise ValueError('invalid benchmark version')
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
-    (root / 'package.json').write_text(json.dumps({'private': True, 'packageManager': 'npm@12.2.0', 'workspaces': ['benchmark/packages/*']}) + '\n')
+    (root / 'package.json').write_text(json.dumps({'private': True, 'packageManager': f'npm@{npm_version}', 'workspaces': ['benchmark/packages/*']}) + '\n')
     policy = root / '.github/npm/packages.yml'
     policy.parent.mkdir(parents=True, exist_ok=True)
     policy.write_text('schema: 1\npublish:\n  mode: direct\n  channels:\n    prerelease: benchmark\n')
@@ -85,10 +85,12 @@ def campaign(root, action, destination, rounds, identity, read=metadata, run=sub
         raise ValueError('rounds must be between 1 and 5')
     if not all(re.fullmatch(r'[1-9][0-9]*', identity[key]) for key in ('run', 'attempt')):
         raise ValueError('benchmark requires a GitHub run ID and attempt')
+    toolchain = json.loads((action / 'toolchain.lock.json').read_text())
+    npm_version = toolchain['npm']['version']
     destination.mkdir(parents=True, exist_ok=True)
     result = {'schema': 1, 'status': 'failed', 'candidate': identity['candidate'], 'fixtureCommit': identity['fixture'], 'nodeVersion': identity.get('node'),
               'runner': {key: os.environ.get(key) for key in ('RUNNER_OS', 'RUNNER_ARCH', 'ImageOS', 'ImageVersion')},
-              'toolchain': json.loads((action / 'toolchain.lock.json').read_text()), 'trials': []}
+              'toolchain': toolchain, 'trials': []}
     (destination / 'benchmark.json').write_text(json.dumps(result, indent=2) + '\n')
     for round_index in range(1, rounds + 1):
         for concurrency in ([1, 2] if round_index % 2 else [2, 1]):
@@ -97,7 +99,7 @@ def campaign(root, action, destination, rounds, identity, read=metadata, run=sub
             result['activeTrial'] = {'version': version, 'concurrency': concurrency}
             (destination / 'benchmark.json').write_text(json.dumps(result, indent=2) + '\n')
             require_fresh(version, read)
-            prepare(root, version)
+            prepare(root, version, npm_version)
             trial = destination / f'{round_index}-{label}'
             trial.mkdir()
             env = {**os.environ, 'GITHUB_OUTPUT': str(trial / 'outputs'),
