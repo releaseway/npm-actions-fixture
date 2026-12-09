@@ -89,7 +89,7 @@ jobs:
       - id: release
         name: Plan the next fixture release
         if: inputs.prepare-release
-        uses: releaseway/actions/prepare@b6f17f2ffe2c8fd92bdf6be4729e1e56d151bef3 # v0.8.0
+        uses: releaseway/actions/prepare@9a7e940e474bbe73e870bd07b78d22152a9a3ef1 # v0.8.1
         with:
           mode: plan
           prerelease-id: fixture
@@ -103,7 +103,7 @@ jobs:
 
       - name: Execute the verified release plan
         if: inputs.prepare-release
-        uses: releaseway/actions/prepare@b6f17f2ffe2c8fd92bdf6be4729e1e56d151bef3 # v0.8.0
+        uses: releaseway/actions/prepare@9a7e940e474bbe73e870bd07b78d22152a9a3ef1 # v0.8.1
         with:
           mode: resume
           plan-path: ${{ steps.release.outputs.plan-path }}
@@ -158,7 +158,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
       - name: Build, install and verify the actual producer tarball
@@ -197,7 +197,7 @@ jobs:
           persist-credentials: false
       - name: Verify checked-out candidate identity
         run: test "$(git -C npm-action rev-parse HEAD)" = "${ACTION_REF,,}"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
       - name: Prepare the same ordinary package selection
